@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   AlertCircle, ArrowDownWideNarrow, BriefcaseBusiness, CalendarDays, ChevronDown,
-  ChevronRight, ClipboardList, Layers3, Plus, Search, Send, Sparkles, Users, X,
+  ChevronRight, ClipboardList, Layers3, LogOut, Plus, Search, Send, Sparkles, Users, X,
 } from 'lucide-react'
 import { deleteApplication, listApplications, saveApplication } from './api.js'
 import { emptySummary, statuses } from './applications.js'
 import { ApplicationDialog, DeleteDialog } from './components/ApplicationDialogs.jsx'
 import { ApplicationTable } from './components/ApplicationTable.jsx'
+import { Brand } from './components/Brand.jsx'
+import { ThemeToggle } from './components/ThemeToggle.jsx'
 
 const summaryCards = [
   { key: 'total', label: 'Total tracked', icon: Layers3 },
@@ -20,15 +22,6 @@ const headerDate = new Intl.DateTimeFormat(undefined, {
   day: 'numeric',
   month: 'long',
 })
-
-function Brand() {
-  return (
-    <div className="brand">
-      <span className="brand-mark"><BriefcaseBusiness size={20} strokeWidth={1.8} aria-hidden="true" /></span>
-      <span>Role<span className="brand-accent">Track</span></span>
-    </div>
-  )
-}
 
 function Sidebar({ status, summary, onStatus }) {
   return (
@@ -91,7 +84,7 @@ function BoardState({ icon: Icon, title, body, action, actionLabel }) {
   )
 }
 
-export function App() {
+export function Dashboard({ user, onSignOut, onSessionExpired }) {
   const searchInput = useRef(null)
   const [search, setSearch] = useState('')
   const [query, setQuery] = useState('')
@@ -101,6 +94,8 @@ export function App() {
   const [view, setView] = useState({ data: null, loading: true, error: '' })
   const [dialog, setDialog] = useState(null)
   const [notice, setNotice] = useState('')
+  const [signingOut, setSigningOut] = useState(false)
+  const [accountError, setAccountError] = useState('')
 
   useEffect(() => {
     const timeout = setTimeout(() => setQuery(search.trim()), 200)
@@ -116,13 +111,16 @@ export function App() {
         if (!controller.signal.aborted) setView({ data, loading: false, error: '' })
       })
       .catch((error) => {
-        if (!controller.signal.aborted) {
-          setView((previous) => ({ ...previous, loading: false, error: error.message }))
+        if (controller.signal.aborted) return
+        if (error.status === 401) {
+          onSessionExpired()
+          return
         }
+        setView((previous) => ({ ...previous, loading: false, error: error.message }))
       })
 
     return () => controller.abort()
-  }, [query, status, sort, reload])
+  }, [query, status, sort, reload, onSessionExpired])
 
   useEffect(() => {
     if (!notice) return
@@ -158,7 +156,12 @@ export function App() {
 
   async function handleSave(formValues) {
     const id = dialog.application?._id
-    await saveApplication(id, formValues)
+    try {
+      await saveApplication(id, formValues)
+    } catch (error) {
+      if (error.status === 401) return onSessionExpired()
+      throw error
+    }
     setDialog(null)
     if (!id) resetFilters()
     setNotice(id ? 'Application updated.' : 'Application added.')
@@ -166,10 +169,27 @@ export function App() {
   }
 
   async function handleDelete() {
-    await deleteApplication(dialog.application._id)
+    try {
+      await deleteApplication(dialog.application._id)
+    } catch (error) {
+      if (error.status === 401) return onSessionExpired()
+      throw error
+    }
     setDialog(null)
     setNotice('Application deleted.')
     refresh()
+  }
+
+  async function handleSignOut() {
+    if (signingOut) return
+    setSigningOut(true)
+    setAccountError('')
+    try {
+      await onSignOut()
+    } catch (error) {
+      setAccountError(error.message)
+      setSigningOut(false)
+    }
   }
 
   const { data, loading, error } = view
@@ -203,10 +223,26 @@ export function App() {
             <ChevronRight size={15} aria-hidden="true" />
             <span>Applications</span>
           </div>
-          <div className="topbar-date"><CalendarDays size={16} aria-hidden="true" /> {headerDate.format(new Date())}</div>
+          <div className="dashboard-account">
+            <div className="topbar-date"><CalendarDays size={16} aria-hidden="true" /> {headerDate.format(new Date())}</div>
+            <ThemeToggle />
+            <span className="dashboard-account-name" title={user.email}>{user.name}</span>
+            <button
+              className="button button--quiet dashboard-signout"
+              type="button"
+              aria-label="Sign out"
+              title="Sign out"
+              onClick={handleSignOut}
+              disabled={signingOut}
+            >
+              <LogOut size={16} aria-hidden="true" />
+              <span>{signingOut ? 'Signing out…' : 'Sign out'}</span>
+            </button>
+          </div>
         </header>
 
         <main id="main" className="main-content" tabIndex={-1}>
+          {accountError && <p className="dashboard-account-error auth-error" role="alert">{accountError}</p>}
           <section className="hero" aria-labelledby="page-title">
             <div className="hero-shape" aria-hidden="true"><span /><span /><span /></div>
             <h1 id="page-title">Job applications<span>.</span></h1>

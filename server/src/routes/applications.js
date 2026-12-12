@@ -28,7 +28,8 @@ router.get('/', async (request, response) => {
     return response.status(400).json({ message: 'Check the filters and try again.', errors });
   }
 
-  const filters = status === 'all' ? {} : { status };
+  const ownerId = request.user._id;
+  const filters = status === 'all' ? { ownerId } : { ownerId, status };
   const term = q.trim();
   if (term) {
     const escapedTerm = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -38,7 +39,10 @@ router.get('/', async (request, response) => {
 
   const [applications, counts] = await Promise.all([
     Application.find(filters).sort(sortOrders[sort]).lean(),
-    Application.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
+    Application.aggregate([
+      { $match: { ownerId } },
+      { $group: { _id: '$status', count: { $sum: 1 } } },
+    ]),
   ]);
   const summary = { total: 0, saved: 0, applied: 0, interview: 0, offer: 0, rejected: 0 };
 
@@ -56,7 +60,7 @@ router.post('/', async (request, response) => {
     return response.status(400).json({ message: 'Check the application fields and try again.', errors });
   }
 
-  const application = await Application.create(values);
+  const application = await Application.create({ ...values, ownerId: request.user._id });
   return response.status(201).json({ application });
 });
 
@@ -74,8 +78,8 @@ router.patch('/:id', async (request, response) => {
     return response.status(400).json({ message: 'Check the application fields and try again.', errors });
   }
 
-  const application = await Application.findByIdAndUpdate(
-    request.params.id,
+  const application = await Application.findOneAndUpdate(
+    { _id: request.params.id, ownerId: request.user._id },
     { $set: values },
     { returnDocument: 'after', runValidators: true },
   );
@@ -85,7 +89,7 @@ router.patch('/:id', async (request, response) => {
 });
 
 router.delete('/:id', async (request, response) => {
-  const application = await Application.findByIdAndDelete(request.params.id);
+  const application = await Application.findOneAndDelete({ _id: request.params.id, ownerId: request.user._id });
   if (!application) return response.status(404).json({ message: 'Application not found.' });
 
   return response.status(204).end();

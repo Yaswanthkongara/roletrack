@@ -1,7 +1,12 @@
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server-core';
 import { createApp } from '../src/app.js';
+import { hashPassword } from '../src/auth/passwords.js';
 import { Application } from '../src/models/application.js';
+import { User } from '../src/models/user.js';
+
+const demoEmail = 'demo@roletrack.test';
+const demoPassword = 'RoleTrack-demo-2026!';
 
 const sampleApplications = [
   {
@@ -52,18 +57,25 @@ try {
   mongo = await MongoMemoryServer.create();
   await mongoose.connect(mongo.getUri('roletrack_demo'));
 
+  const user = await User.create({
+    name: 'Demo',
+    email: demoEmail,
+    passwordHash: await hashPassword(demoPassword),
+  });
   const seededAt = Date.now();
   await Application.insertMany(sampleApplications.map((application, index) => ({
     ...application,
+    ownerId: user._id,
     createdAt: new Date(seededAt - index * 60_000),
   })));
 
-  server = createApp({ serveClient: true }).listen(port, '127.0.0.1');
+  server = createApp({ serveClient: true, secureCookies: false }).listen(port, '127.0.0.1');
   await new Promise((resolve, reject) => {
     server.once('listening', resolve);
     server.once('error', reject);
   });
   console.log(`RoleTrack demo is running at http://127.0.0.1:${port}`);
+  console.log(`Sign in with ${demoEmail} and password ${demoPassword}`);
   console.log('Demo changes are discarded when the process stops.');
 
   process.once('SIGINT', stop);

@@ -12,6 +12,7 @@ export const fieldLimits = {
 
 const applicationSchema = new mongoose.Schema(
   {
+    ownerId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, select: false },
     company: { type: String, required: true, trim: true, maxlength: fieldLimits.company },
     role: { type: String, required: true, trim: true, maxlength: fieldLimits.role },
     location: { type: String, default: '', trim: true, maxlength: fieldLimits.location },
@@ -22,11 +23,20 @@ const applicationSchema = new mongoose.Schema(
     jobUrl: { type: String, default: '', trim: true, maxlength: fieldLimits.jobUrl },
     notes: { type: String, default: '', trim: true, maxlength: fieldLimits.notes },
   },
-  { timestamps: true, versionKey: false },
+  {
+    timestamps: true,
+    versionKey: false,
+    toJSON: {
+      transform(_document, application) {
+        delete application.ownerId;
+        return application;
+      },
+    },
+  },
 );
 
-applicationSchema.index({ createdAt: -1, _id: -1 });
-applicationSchema.index({ status: 1, createdAt: -1, _id: -1 });
-applicationSchema.index({ updatedAt: -1, _id: -1 });
+applicationSchema.index({ ownerId: 1, createdAt: -1, _id: -1 });
+applicationSchema.index({ ownerId: 1, status: 1, createdAt: -1, _id: -1 });
+applicationSchema.index({ ownerId: 1, updatedAt: -1, _id: -1 });
 
 export const Application = mongoose.model('Application', applicationSchema);
