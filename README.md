@@ -67,7 +67,7 @@ npm run build
 
 The API suite exercises create, list, search, filter, sort, update, delete, validation, and database persistence. It uses a temporary MongoDB instance, so the tests can run without an Atlas account or a MongoDB service. The first test run may download the MongoDB binary.
 
-The browser checks covered required-field validation, creating and updating an application, search, filters and sort order, persistence after reloading, canceling and confirming deletion, retry after a failed API request, and opening the form at a mobile viewport.
+The browser checks covered required-field validation, creating and updating an application, search, filters and sort order, persistence after reloading, canceling and confirming deletion, retry after a failed API request, and opening the form at a mobile viewport. Keyboard checks covered dialog focus, Escape to close, focus restoration, and field feedback.
 
 ## Known limitations
 
@@ -76,4 +76,4 @@ The browser checks covered required-field validation, creating and updating an a
 
 ## Code0 development experience
 
-Code0 could be opened in a standalone VS Code window, but no development activities could be completed there yet. The project's VS Code window opened in Restricted Mode. The assessment's required record of 3–5 verified Code0 activities is pending.
+A React state review was submitted through the Code0 VS Code extension using its Codex provider. The provider reported that the Windows sandbox provisioning service was unavailable, so the review returned no result. The assessment's required record of 3–5 completed Code0 activities is pending.
