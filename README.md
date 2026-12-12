@@ -76,4 +76,11 @@ The browser checks covered required-field validation, creating and updating an a
 
 ## Code0 development experience
 
-A React state review was submitted through the Code0 VS Code extension using its Codex provider. The provider reported that the Windows sandbox provisioning service was unavailable, so the review returned no result. The assessment's required record of 3–5 completed Code0 activities is pending.
+The four reviews below used OpenRouter within the Code0 VS Code extension.
+
+| Activity | How Code0 helped | Independent check and outcome |
+| --- | --- | --- |
+| React search and request cancellation | Traced the debounce, request cancellation, and guard against stale responses. It noted that previous results stay visible during a refresh. | Delayed a search response in Chrome, then ran a second search. Chrome canceled the first request and kept the second result. |
+| Express partial updates | Reviewed how `PATCH` handles omitted fields and called out the risk of submitting the entire edit form from a stale tab. | Confirmed that concurrent API updates to different fields both persisted and omitted notes were preserved. The browser sends every form field on save, so edits from two tabs can overwrite each other. |
+| Date validation and display | Walked through the `YYYY-MM-DD` check and UTC round trip and suggested boundary dates to try. | Verified that the API stored `2000-02-29` and returned `400` for `1900-02-29` and April 31. The source explicitly rejects year zero. Chrome showed the same stored calendar day in Kolkata and Los Angeles. |
+| MongoDB integration tests | Traced the filtered query and separate aggregation for global counts. It suggested verifying database isolation and testing overlapping edits. | Ran all eight tests against a real temporary MongoDB server. Additional HTTP checks verified literal `C++` and `.*` searches and global stage counts even when a search returned zero rows. |
